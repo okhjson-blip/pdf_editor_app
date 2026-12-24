@@ -27,3 +27,7 @@ Thumbs.db
 *.class
 *.jks
 *.keystore
+
+# Auto-downloaded bundled font (fetched by Gradle during build)
+app/src/main/assets/fonts/NanumGothic-Regular.ttf
+app/src/main/assets/fonts/*.tmp

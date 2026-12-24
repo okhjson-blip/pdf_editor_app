@@ -53,7 +53,7 @@
 │       ├── main/
 │       │   ├── AndroidManifest.xml
 │       │   ├── assets/fonts/
-│       │   │   └── NanumGothic-Regular.ttf      # 한글 PDF 저장용 번들 폰트 (별도 배치 필요 시 아래 참고)
+│       │   │   └── NanumGothic-Regular.ttf      # 빌드 시 Gradle이 자동 다운로드 (Git 제외)
 │       │   ├── java/com/simplepdf/editor/
 │       │   │   ├── MainActivity.kt
 │       │   │   ├── PdfEditorApp.kt
@@ -99,14 +99,16 @@
   sdk.dir=C\:\\path\\to\\Android\\Sdk
   ```
 
-### 한글 폰트 에셋 확인
+### 한글 폰트 에셋 자동 다운로드
 
-PDF 텍스트 저장 기능(`PdfTextWriter`)은 `app/src/main/assets/fonts/NanumGothic-Regular.ttf` 파일을 사용합니다.  
-저장소에 해당 폰트 파일이 포함되어 있지 않다면 [Google Fonts - Nanum Gothic](https://fonts.google.com/specimen/Nanum+Gothic) (SIL OFL)에서 `NanumGothic-Regular.ttf`를 받아 아래 경로에 배치한 뒤 빌드해 주세요.
+PDF 텍스트 저장 기능(`PdfTextWriter`)은 `app/src/main/assets/fonts/NanumGothic-Regular.ttf` (SIL OFL) 폰트를 사용합니다.  
+해당 바이너리 폰트는 Git 저장소에서 제외되어 있으며, `./gradlew assembleDebug` 또는 `./gradlew testDebugUnitTest` 실행 시 `downloadNanumGothicFont` 태스크가 [Google Fonts](https://github.com/google/fonts/tree/main/ofl/nanumgothic)에서 자동으로 다운로드하고 SHA-256 무결성 검증 후 배치합니다.
 
-```text
-app/src/main/assets/fonts/NanumGothic-Regular.ttf
-```
+- 폰트만 먼저 내려받으려면:
+  ```bash
+  ./gradlew :app:downloadNanumGothicFont
+  ```
+- 오프라인·폐쇄망 환경에서는 `NanumGothic-Regular.ttf` 파일을 수동으로 `app/src/main/assets/fonts/NanumGothic-Regular.ttf`에 두면 다운로드를 건너뛰고 바로 빌드됩니다.
 
 ### 빌드 및 테스트
 

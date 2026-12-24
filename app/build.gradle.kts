@@ -1,3 +1,12 @@
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -98,4 +107,100 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+}
+
+val nanumFontUrl =
+    "https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothic/NanumGothic-Regular.ttf"
+val nanumFontSha256 =
+    "76f45ef4a6bcff344c837c95a7dcc26e017e38b5846d5ae0cdcb5b86be2e2d31"
+val nanumFontFile =
+    layout.projectDirectory.file("src/main/assets/fonts/NanumGothic-Regular.ttf").asFile
+
+fun sha256Hex(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val buffer = ByteArray(8192)
+        while (true) {
+            val read = input.read(buffer)
+            if (read <= 0) break
+            digest.update(buffer, 0, read)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+fun resolveEnvHttpsProxy(): Proxy? {
+    if (!System.getProperty("https.proxyHost").isNullOrBlank()) return null
+    val envProxy = System.getenv("HTTPS_PROXY") ?: System.getenv("https_proxy") ?: return null
+    val uri = runCatching { URI(if ("://" in envProxy) envProxy else "http://$envProxy") }.getOrNull()
+        ?: return null
+    val host = uri.host ?: return null
+    val port = if (uri.port > 0) uri.port else 8080
+    return Proxy(Proxy.Type.HTTP, InetSocketAddress(host, port))
+}
+
+val downloadNanumGothicFont by tasks.registering {
+    group = "assets"
+    description = "Downloads NanumGothic-Regular.ttf (SIL OFL) if missing or checksum differs."
+    outputs.file(nanumFontFile)
+
+    onlyIf {
+        !(nanumFontFile.isFile && sha256Hex(nanumFontFile) == nanumFontSha256)
+    }
+
+    doLast {
+        nanumFontFile.parentFile.mkdirs()
+        val tmpFile = File(nanumFontFile.parentFile, "${nanumFontFile.name}.tmp")
+        try {
+            logger.lifecycle("Downloading NanumGothic-Regular.ttf from $nanumFontUrl ...")
+            val url = URI(nanumFontUrl).toURL()
+            val envProxy = resolveEnvHttpsProxy()
+            val conn = (if (envProxy != null) url.openConnection(envProxy) else url.openConnection())
+                as HttpURLConnection
+            conn.connectTimeout = 20_000
+            conn.readTimeout = 60_000
+            conn.instanceFollowRedirects = true
+            conn.setRequestProperty("User-Agent", "SimplePdfEditor-Gradle-Build")
+
+            val status = conn.responseCode
+            if (status != HttpURLConnection.HTTP_OK) {
+                throw GradleException("HTTP $status while downloading $nanumFontUrl")
+            }
+
+            conn.inputStream.use { input ->
+                tmpFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+
+            val actualHash = sha256Hex(tmpFile)
+            if (actualHash != nanumFontSha256) {
+                throw GradleException(
+                    "SHA-256 mismatch for NanumGothic-Regular.ttf: expected $nanumFontSha256, got $actualHash"
+                )
+            }
+
+            Files.move(
+                tmpFile.toPath(),
+                nanumFontFile.toPath(),
+                StandardCopyOption.REPLACE_EXISTING
+            )
+            logger.lifecycle("Downloaded and verified ${nanumFontFile.relativeTo(rootDir)} (${nanumFontFile.length()} bytes)")
+        } catch (e: Exception) {
+            tmpFile.delete()
+            throw GradleException(
+                "Failed to download NanumGothic-Regular.ttf automatically (${e.message}). " +
+                    "Place NanumGothic-Regular.ttf manually at app/src/main/assets/fonts/NanumGothic-Regular.ttf and re-run.",
+                e
+            )
+        }
+    }
+}
+
+tasks.matching {
+    it.name == "preBuild" ||
+        (it.name.startsWith("merge") && it.name.endsWith("Assets")) ||
+        (it.name.startsWith("generate") && it.name.endsWith("Assets"))
+}.configureEach {
+    dependsOn(downloadNanumGothicFont)
 }

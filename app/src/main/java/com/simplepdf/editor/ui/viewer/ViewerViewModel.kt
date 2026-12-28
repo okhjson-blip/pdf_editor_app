@@ -20,7 +20,10 @@ import com.simplepdf.editor.domain.model.PdfDocumentInfo
 import com.simplepdf.editor.domain.model.RecentFileItem
 import com.simplepdf.editor.domain.model.SearchMatch
 import com.simplepdf.editor.domain.model.TextEditPatch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,6 +79,8 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
     private val recentRepo = RecentFilesRepository(appContext)
     private val undoRedo = UndoRedoManager()
 
+    private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var currentOpenedUri: Uri? = null
     private var activeSession: PdfSession? = null
     private var renderEngine: PdfRenderEngine? = null
     private var textExtractor: PdfTextExtractor? = null
@@ -85,6 +90,10 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
     val uiState: StateFlow<ViewerUiState> = _uiState.asStateFlow()
 
     fun openDocument(uri: Uri) {
+        if (currentOpenedUri == uri && (activeSession != null || _uiState.value.passwordPrompt != null)) {
+            return
+        }
+        currentOpenedUri = uri
         viewModelScope.launch {
             closeCurrentResources()
             _uiState.value = ViewerUiState(isLoading = true)
@@ -103,12 +112,32 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 }
                 is SessionOpenResult.Error -> {
+                    currentOpenedUri = null
                     _uiState.value = ViewerUiState(
                         isLoading = false,
                         errorMessage = result.message
                     )
                 }
             }
+        }
+    }
+
+    fun closeDocument() {
+        currentOpenedUri = null
+        val job = extractionJob
+        extractionJob = null
+        job?.cancel()
+        val engine = renderEngine
+        val session = activeSession
+        renderEngine = null
+        activeSession = null
+        textExtractor?.clearCache()
+        textExtractor = null
+        undoRedo.reset()
+        _uiState.value = ViewerUiState(isLoading = false)
+        cleanupScope.launch {
+            runCatching { engine?.close() }
+            runCatching { session?.close() }
         }
     }
 
@@ -172,15 +201,17 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
             renderGeneration = 1
         )
 
-        // Record in recent files
-        recentRepo.recordOpened(
-            RecentFileItem(
-                uriString = info.sourceUri,
-                displayName = info.displayName,
-                lastOpenedEpochMs = System.currentTimeMillis(),
-                pageCount = info.pageCount
+        // Record in recent files only when the URI can be reopened later
+        if (SafFileHelper.hasPersistableReadPermission(appContext, session.sourceUri)) {
+            recentRepo.recordOpened(
+                RecentFileItem(
+                    uriString = info.sourceUri,
+                    displayName = info.displayName,
+                    lastOpenedEpochMs = System.currentTimeMillis(),
+                    pageCount = info.pageCount
+                )
             )
-        )
+        }
 
         // Extract text lines across all pages in background for editing, search, and scan detection
         startBackgroundTextExtraction(info.pageCount)
@@ -379,7 +410,15 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
             _uiState.update { it.copy(isSaving = true) }
             val preparedResult = prepareOutputPdf(session, "copy_output.pdf")
             val copyResult = preparedResult.fold(
-                onSuccess = { outFile -> SafFileHelper.copyFileToUri(appContext, outFile, targetUri) },
+                onSuccess = { outFile ->
+                    try {
+                        SafFileHelper.copyFileToUri(appContext, outFile, targetUri)
+                    } finally {
+                        if (outFile != session.workingFile) {
+                            runCatching { outFile.delete() }
+                        }
+                    }
+                },
                 onFailure = { Result.failure(it) }
             )
             _uiState.update { state ->
@@ -407,6 +446,8 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
                     if (copied.isSuccess) {
                         // Replace working copy with newly saved file so renderer reflects committed edits
                         reloadWorkingFile(session, outFile, info)
+                    } else if (outFile != session.workingFile) {
+                        runCatching { outFile.delete() }
                     }
                     copied
                 },
@@ -434,12 +475,18 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
             val preparedResult = prepareOutputPdf(session, "share_output.pdf")
             val intentResult = preparedResult.fold(
                 onSuccess = { outFile ->
-                    val shareName = if (_uiState.value.hasUnsavedChanges) {
-                        SafFileHelper.suggestCopyFileName(info.displayName)
-                    } else {
-                        info.displayName
+                    try {
+                        val shareName = if (_uiState.value.hasUnsavedChanges) {
+                            SafFileHelper.suggestCopyFileName(info.displayName)
+                        } else {
+                            info.displayName
+                        }
+                        SafFileHelper.createShareIntent(appContext, outFile, shareName)
+                    } finally {
+                        if (outFile != session.workingFile) {
+                            runCatching { outFile.delete() }
+                        }
                     }
-                    SafFileHelper.createShareIntent(appContext, outFile, shareName)
                 },
                 onFailure = { Result.failure(it) }
             )
@@ -541,6 +588,17 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
     override fun onCleared() {
         super.onCleared()
         extractionJob?.cancel()
-        activeSession?.close()
+        extractionJob = null
+        val engine = renderEngine
+        val session = activeSession
+        renderEngine = null
+        activeSession = null
+        textExtractor?.clearCache()
+        textExtractor = null
+        currentOpenedUri = null
+        cleanupScope.launch {
+            runCatching { engine?.close() }
+            runCatching { session?.close() }
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.simplepdf.editor.ui.viewer
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -70,6 +71,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -92,8 +94,21 @@ fun ViewerScreen(
 
     var showSaveMenu by remember { mutableStateOf(false) }
     var showPageJumpDialog by remember { mutableStateOf(false) }
+    var showUnsavedExitDialog by remember { mutableStateOf(false) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
     var panOffset by remember { mutableStateOf(Offset.Zero) }
+
+    val requestNavigateBack: (Boolean) -> Unit = { handleSearchFirst ->
+        when {
+            handleSearchFirst && state.isSearchOpen -> viewModel.toggleSearch()
+            state.hasUnsavedChanges -> showUnsavedExitDialog = true
+            else -> onNavigateBack()
+        }
+    }
+
+    BackHandler(enabled = true) {
+        requestNavigateBack(true)
+    }
 
     val saveCopyLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
@@ -135,7 +150,7 @@ fun ViewerScreen(
             Column {
                 TopAppBar(
                     navigationIcon = {
-                        IconButton(onClick = onNavigateBack) {
+                        IconButton(onClick = { requestNavigateBack(false) }) {
                             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "뒤로")
                         }
                     },
@@ -342,13 +357,18 @@ fun ViewerScreen(
                                             event.changes.forEach { it.consume() }
                                         } else if (zoomScale > 1.02f && pointerCount == 1) {
                                             val pan = event.calculatePan()
-                                            if (pan != Offset.Zero) {
+                                            if (pan.getDistance() > 1f) {
                                                 val maxX = size.width * (zoomScale - 1f) / 2f
                                                 val maxY = size.height * (zoomScale - 1f) / 2f
                                                 panOffset = Offset(
                                                     x = (panOffset.x + pan.x).coerceIn(-maxX, maxX),
                                                     y = (panOffset.y + pan.y).coerceIn(-maxY, maxY)
                                                 )
+                                                event.changes.forEach { change ->
+                                                    if (change.positionChange() != Offset.Zero) {
+                                                        change.consume()
+                                                    }
+                                                }
                                             }
                                         }
                                     } while (event.changes.any { it.pressed })
@@ -474,6 +494,30 @@ fun ViewerScreen(
                 viewModel.jumpToPage(page)
             },
             onDismiss = { showPageJumpDialog = false }
+        )
+    }
+
+    // Unsaved changes confirmation dialog
+    if (showUnsavedExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showUnsavedExitDialog = false },
+            title = { Text("저장하지 않은 변경 사항") },
+            text = { Text("편집한 내용이 아직 저장되지 않았습니다. 저장하지 않고 나가시겠습니까?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showUnsavedExitDialog = false
+                        onNavigateBack()
+                    }
+                ) {
+                    Text("나가기")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUnsavedExitDialog = false }) {
+                    Text("계속 편집")
+                }
+            }
         )
     }
 }

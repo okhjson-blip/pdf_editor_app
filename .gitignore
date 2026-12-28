@@ -28,6 +28,7 @@ Thumbs.db
 *.class
 *.jks
 *.keystore
+*.p12
 keystore.properties
 
 # Auto-downloaded bundled font (fetched by Gradle during build)

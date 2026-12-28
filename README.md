@@ -4,6 +4,15 @@
 
 ---
 
+## 다운로드 및 설치 (안드로이드 휴대폰)
+
+1. [**최신 릴리스 페이지 열기**](https://github.com/okhjson-blip/pdf_editor_app/releases/latest)
+2. Assets 목록에서 `SimplePdfEditor-v*.apk` 파일을 다운로드합니다. (선택 사항: `.apk.sha256` 파일로 무결성 검증)
+3. 휴대폰에서 다운로드한 APK를 탭하고, 안내가 나오면 해당 출처의 **알 수 없는 앱 설치 허용**을 켭니다.
+4. 설치 완료 후 **간편 PDF 편집기** 앱을 실행합니다. (`Android 8.0 / API 26` 이상 지원, 모든 PDF 처리는 기기 내부에서 오프라인으로 수행)
+
+---
+
 ## 주요 기능
 
 - **파일 열기 및 최근 목록**
@@ -156,6 +165,28 @@ Windows PowerShell / CMD 환경에서는 `./gradlew` 대신 `.\gradlew.bat`을 �
 3. `./gradlew assembleRelease`를 실행합니다. 서명 설정이 없으면 서명되지 않은 APK가 나오며, 그 파일은 휴대폰에 설치할 수 없습니다.
 
 휴대폰에 파일을 옮겨 설치할 때는 설정에서 해당 출처의 알 수 없는 앱 설치를 허용한 뒤 APK를 열고, 앱 이름 **간편 PDF 편집기**로 실행합니다.
+
+### GitHub Actions CI/CD 및 자동 릴리스
+
+- **CI (`.github/workflows/ci.yml`)**: `main` 브랜치 푸시·PR 시 단위 테스트(`testDebugUnitTest`), Lint(`lintDebug`), 디버그 APK 빌드를 자동 실행합니다.
+- **Release (`.github/workflows/release.yml`)**: `v*` 태그 푸시(또는 수동 `workflow_dispatch`) 시 R8 최적화·리소스 축소가 적용된 서명 APK를 빌드하고 `apksigner` v2 서명 검증 및 SHA-256 체크섬 파일 생성 후 GitHub Releases에 자동 업로드합니다.
+
+필수 GitHub Actions Secrets (`Settings → Secrets and variables → Actions`):
+
+| Secret 이름 | 설명 |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | 릴리스 키스토어(`.jks`) 파일을 `base64 -w 0`으로 인코딩한 값 |
+| `ANDROID_KEYSTORE_PASSWORD` | 키스토어 비밀번호 |
+| `ANDROID_KEY_ALIAS` | 키 별칭(예: `pdfeditor`) |
+| `ANDROID_KEY_PASSWORD` | 키 비밀번호 |
+
+새 버전 배포 방법:
+```bash
+git tag -a v1.0.1 -m "Release v1.0.1"
+git push origin v1.0.1
+```
+
+> **참고**: 서명 키스토어 원본은 Git에 절대 올리지 말고 안전한 장소에 별도 백업하세요. 기존 키와 다른 키로 교체하면 휴대폰에 설치된 이전 버전 위로 덮어쓰기 업데이트가 불가능하므로 기존 앱 삭제 후 새 APK를 설치해야 합니다.
 
 ---
 

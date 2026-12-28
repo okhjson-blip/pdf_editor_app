@@ -37,6 +37,21 @@ val hasReleaseSigning = listOf(
     releaseKeyPassword
 ).all { !it.isNullOrBlank() } && releaseStoreFilePath?.let { file(it).isFile } == true
 
+val appVersionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull()
+    ?: System.getenv("APP_VERSION_CODE")?.toIntOrNull()
+    ?: 1
+val appVersionName = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() }
+    ?: System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
+    ?: "1.0.0"
+val requireReleaseSigning =
+    (project.findProperty("requireReleaseSigning") as String?)?.toBooleanStrictOrNull() == true
+
+if (requireReleaseSigning && !hasReleaseSigning) {
+    throw GradleException(
+        "Release signing is required (-PrequireReleaseSigning=true), but keystore credentials are missing or the keystore file does not exist."
+    )
+}
+
 android {
     namespace = "com.simplepdf.editor"
     compileSdk = 35
@@ -45,8 +60,8 @@ android {
         applicationId = "com.simplepdf.editor"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -64,7 +79,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -86,6 +102,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -115,7 +132,8 @@ android {
     }
 
     lint {
-        abortOnError = false
+        abortOnError = true
+        checkReleaseBuilds = true
     }
 }
 

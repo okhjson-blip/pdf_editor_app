@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -45,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,8 +59,11 @@ fun TextEditBottomSheet(
     onApply: (newText: String, fontSizePt: Float, textColorArgb: Int, isDeleted: Boolean) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val maxFontSizePt = remember(activeEdit) {
+        maxOf(48f, ceil(maxOf(activeEdit.initialFontSizePt, activeEdit.line.fontSizePt)).coerceAtMost(96f))
+    }
     var text by remember(activeEdit) { mutableStateOf(if (activeEdit.isCurrentlyDeleted) "" else activeEdit.initialText) }
-    var fontSizePt by remember(activeEdit) { mutableFloatStateOf(activeEdit.initialFontSizePt.coerceIn(6f, 48f)) }
+    var fontSizePt by remember(activeEdit) { mutableFloatStateOf(activeEdit.initialFontSizePt.coerceIn(6f, maxFontSizePt)) }
     var selectedColor by remember(activeEdit) { mutableIntStateOf(activeEdit.initialTextColorArgb) }
 
     val colorPresets = remember(activeEdit.line.estimatedTextColorArgb) {
@@ -77,6 +84,8 @@ fun TextEditBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp)
                 .navigationBarsPadding()
@@ -94,7 +103,7 @@ fun TextEditBottomSheet(
                 TextButton(
                     onClick = {
                         text = activeEdit.line.text
-                        fontSizePt = activeEdit.line.fontSizePt.coerceIn(6f, 48f)
+                        fontSizePt = activeEdit.line.fontSizePt.coerceIn(6f, maxFontSizePt)
                         selectedColor = activeEdit.line.estimatedTextColorArgb
                     }
                 ) {
@@ -133,7 +142,7 @@ fun TextEditBottomSheet(
                     Icon(Icons.Outlined.Remove, contentDescription = "글자 작게")
                 }
                 IconButton(
-                    onClick = { fontSizePt = (fontSizePt + 1f).coerceAtMost(48f) },
+                    onClick = { fontSizePt = (fontSizePt + 1f).coerceAtMost(maxFontSizePt) },
                     modifier = Modifier.size(34.dp)
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = "글자 크게")
@@ -142,7 +151,7 @@ fun TextEditBottomSheet(
             Slider(
                 value = fontSizePt,
                 onValueChange = { fontSizePt = it },
-                valueRange = 6f..48f
+                valueRange = 6f..maxFontSizePt
             )
 
             Spacer(modifier = Modifier.height(8.dp))

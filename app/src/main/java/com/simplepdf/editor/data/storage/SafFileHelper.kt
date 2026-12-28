@@ -49,6 +49,13 @@ object SafFileHelper {
         }
     }
 
+    fun hasPersistableReadPermission(context: Context, uri: Uri): Boolean {
+        if (uri.scheme == "file") return true
+        return runCatching {
+            context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
+        }.getOrDefault(false)
+    }
+
     fun canOverwrite(context: Context, uri: Uri): Boolean {
         if (uri.scheme != "content") return false
         return runCatching {

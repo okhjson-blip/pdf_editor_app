@@ -64,9 +64,13 @@ class PdfSessionManager(
         }
         if (copied.isFailure || !rawFile.exists() || rawFile.length() == 0L) {
             sessionDir.deleteRecursively()
-            return@withContext SessionOpenResult.Error(
-                copied.exceptionOrNull()?.localizedMessage ?: "PDF 파일을 불러오지 못했습니다."
-            )
+            val error = copied.exceptionOrNull()
+            val message = if (error is SecurityException) {
+                "이 파일의 접근 권한이 만료되었거나 허용되지 않았습니다. 'PDF 열기' 버튼으로 파일을 다시 선택해 주세요."
+            } else {
+                error?.localizedMessage ?: "PDF 파일을 불러오지 못했습니다."
+            }
+            return@withContext SessionOpenResult.Error(message)
         }
 
         openStagedFile(

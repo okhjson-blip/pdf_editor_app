@@ -1,0 +1,189 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Release version name (e.g. 1.0.1)'
+        required: true
+        type: string
+      version_code:
+        description: 'Optional integer versionCode (auto-computed from semver if omitted)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Resolve version metadata
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+            VERSION_NAME="${TAG#v}"
+          else
+            VERSION_NAME="${INPUT_VERSION_NAME#v}"
+            TAG="v${VERSION_NAME}"
+          fi
+
+          if [ -n "$INPUT_VERSION_CODE" ]; then
+            VERSION_CODE="$INPUT_VERSION_CODE"
+          elif [[ "$VERSION_NAME" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+            MAJOR="${BASH_REMATCH[1]}"
+            MINOR="${BASH_REMATCH[2]}"
+            PATCH="${BASH_REMATCH[3]}"
+            VERSION_CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
+          else
+            VERSION_CODE="$RUN_NUMBER"
+          fi
+
+          if [ "$VERSION_CODE" -le 0 ]; then
+            echo "Invalid version_code: $VERSION_CODE" >&2
+            exit 1
+          fi
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release: tag=${TAG}, versionName=${VERSION_NAME}, versionCode=${VERSION_CODE}"
+
+      - name: Validate signing secrets and decode keystore
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing required GitHub secret matching ${name}" >&2
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "${RUNNER_TEMP}/release.jks"
+          chmod 600 "${RUNNER_TEMP}/release.jks"
+
+      - name: Run unit tests and release lint
+        run: ./gradlew testDebugUnitTest lintRelease --console=plain
+
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: ./gradlew assembleRelease -PrequireReleaseSigning=true --console=plain
+
+      - name: Verify APK signature and package assets
+        shell: bash
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          APK_OUT="SimplePdfEditor-v${VERSION_NAME}.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner not found under $ANDROID_HOME/build-tools" >&2
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK_SRC"
+          unzip -l "$APK_SRC" | grep -q "assets/fonts/NanumGothic-Regular.ttf"
+          cp "$APK_SRC" "$APK_OUT"
+          sha256sum "$APK_OUT" > "${APK_OUT}.sha256"
+          cat "${APK_OUT}.sha256"
+          ls -lh "$APK_OUT"
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release.jks"
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimplePdfEditor-v${{ steps.version.outputs.version_name }}
+          path: |
+            SimplePdfEditor-v${{ steps.version.outputs.version_name }}.apk
+            SimplePdfEditor-v${{ steps.version.outputs.version_name }}.apk.sha256
+            app/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          APK_OUT="SimplePdfEditor-v${VERSION_NAME}.apk"
+          SHA_OUT="${APK_OUT}.sha256"
+          CHECKSUM="$(cut -d' ' -f1 "$SHA_OUT")"
+
+          cat > "${RUNNER_TEMP}/release-notes.md" <<EOF
+          ## 간편 PDF 편집기 v${VERSION_NAME} (build ${VERSION_CODE})
+
+          ### 휴대폰 설치 방법
+          1. 아래 Assets에서 \`${APK_OUT}\` 파일을 다운로드합니다.
+          2. 다운로드한 APK 파일을 열고, 안내가 나오면 **알 수 없는 앱 설치 허용**을 켭니다.
+          3. 설치 완료 후 **간편 PDF 편집기** 앱을 실행합니다. (Android 8.0 / API 26 이상)
+
+          ### 파일 정보
+          - 패키지 ID: \`com.simplepdf.editor\`
+          - 최소/타깃 SDK: API 26 / API 35
+          - SHA-256: \`${CHECKSUM}\`
+
+          ### 보안 안내
+          - 모든 PDF 열기·편집·저장은 기기 내부에서만 처리되며 외부 서버로 전송되지 않습니다.
+          - GitHub Actions에서 서명·검증(\`apksigner\` v2)된 R8 최적화 릴리스 APK입니다.
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_OUT" "$SHA_OUT" --clobber
+            gh release edit "$TAG" --title "간편 PDF 편집기 ${TAG}" --notes-file "${RUNNER_TEMP}/release-notes.md"
+          else
+            gh release create "$TAG" "$APK_OUT" "$SHA_OUT" \
+              --title "간편 PDF 편집기 ${TAG}" \
+              --notes-file "${RUNNER_TEMP}/release-notes.md" \
+              --generate-notes
+          fi

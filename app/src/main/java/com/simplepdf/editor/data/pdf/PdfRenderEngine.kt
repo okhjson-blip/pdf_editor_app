@@ -7,7 +7,9 @@ import android.os.ParcelFileDescriptor
 import android.util.LruCache
 import com.simplepdf.editor.domain.model.EditableTextLine
 import com.simplepdf.editor.domain.model.NormRect
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -121,6 +123,12 @@ class PdfRenderEngine(
             bitmapCache.evictAll()
             runCatching { renderer.close() }
             runCatching { fileDescriptor.close() }
+        }
+    }
+
+    fun closeAsync(scope: CoroutineScope) {
+        scope.launch {
+            close()
         }
     }
 

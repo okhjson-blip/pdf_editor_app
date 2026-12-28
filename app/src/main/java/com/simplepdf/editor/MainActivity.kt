@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.simplepdf.editor.data.storage.SafFileHelper
 import com.simplepdf.editor.ui.home.HomeScreen
 import com.simplepdf.editor.ui.home.HomeViewModel
 import com.simplepdf.editor.ui.theme.SimplePdfTheme
@@ -23,7 +24,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleIncomingIntent(intent)
+        openedPdfUri = savedInstanceState?.getString(KEY_OPENED_PDF_URI)?.let(Uri::parse)
+        if (savedInstanceState == null) {
+            handleIncomingIntent(intent)
+        }
 
         setContent {
             SimplePdfTheme {
@@ -39,11 +43,19 @@ class MainActivity : ComponentActivity() {
                     ViewerScreen(
                         pdfUri = activeUri,
                         viewModel = viewerViewModel,
-                        onNavigateBack = { openedPdfUri = null }
+                        onNavigateBack = {
+                            viewerViewModel.closeDocument()
+                            openedPdfUri = null
+                        }
                     )
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        openedPdfUri?.toString()?.let { outState.putString(KEY_OPENED_PDF_URI, it) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -56,8 +68,13 @@ class MainActivity : ComponentActivity() {
         if (intent?.action == Intent.ACTION_VIEW) {
             val dataUri = intent.data
             if (dataUri != null) {
+                SafFileHelper.takePersistableReadPermission(this, dataUri)
                 openedPdfUri = dataUri
             }
         }
+    }
+
+    companion object {
+        private const val KEY_OPENED_PDF_URI = "opened_pdf_uri"
     }
 }

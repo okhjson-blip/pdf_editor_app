@@ -81,6 +81,7 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
 
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var currentOpenedUri: Uri? = null
+    private var pendingAutoEditMode: Boolean = false
     private var activeSession: PdfSession? = null
     private var renderEngine: PdfRenderEngine? = null
     private var textExtractor: PdfTextExtractor? = null
@@ -89,11 +90,12 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
     private val _uiState = MutableStateFlow(ViewerUiState())
     val uiState: StateFlow<ViewerUiState> = _uiState.asStateFlow()
 
-    fun openDocument(uri: Uri) {
+    fun openDocument(uri: Uri, autoEnableEditMode: Boolean = false) {
         if (currentOpenedUri == uri && (activeSession != null || _uiState.value.passwordPrompt != null)) {
             return
         }
         currentOpenedUri = uri
+        pendingAutoEditMode = autoEnableEditMode
         viewModelScope.launch {
             closeCurrentResources()
             _uiState.value = ViewerUiState(isLoading = true)
@@ -113,6 +115,7 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 is SessionOpenResult.Error -> {
                     currentOpenedUri = null
+                    pendingAutoEditMode = false
                     _uiState.value = ViewerUiState(
                         isLoading = false,
                         errorMessage = result.message
@@ -124,6 +127,7 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun closeDocument() {
         currentOpenedUri = null
+        pendingAutoEditMode = false
         val job = extractionJob
         extractionJob = null
         job?.cancel()
@@ -230,11 +234,21 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
                 // Publish progressively so page 0 is ready immediately
                 if (pageIndex == 0 || pageIndex % 4 == 0 || pageIndex == pageCount - 1) {
                     val snapshot = collected.toMap()
+                    val shouldAutoEdit = anyTextFound && pendingAutoEditMode
+                    if (shouldAutoEdit) {
+                        pendingAutoEditMode = false
+                    }
                     _uiState.update { state ->
                         val updatedMatches = computeSearchMatches(state.searchQuery, snapshot, state.patches)
                         state.copy(
                             pageLines = snapshot,
                             hasSelectableText = if (anyTextFound) true else if (pageIndex == pageCount - 1) false else state.hasSelectableText,
+                            isEditMode = if (shouldAutoEdit) true else state.isEditMode,
+                            snackbarMessage = if (shouldAutoEdit) {
+                                "체험 문서가 열렸습니다. 파란 점선 줄을 탭해 수정해 보세요!"
+                            } else {
+                                state.snackbarMessage
+                            },
                             searchMatches = updatedMatches,
                             currentSearchIndex = adjustSearchIndex(state.currentSearchIndex, updatedMatches.size)
                         )
@@ -253,7 +267,15 @@ class ViewerViewModel(application: Application) : AndroidViewModel(application) 
             if (state.hasSelectableText == false && !state.isEditMode) {
                 state.copy(snackbarMessage = "텍스트 레이어가 없는 이미지(스캔) PDF는 편집할 수 없습니다.")
             } else {
-                state.copy(isEditMode = !state.isEditMode)
+                val nextEditMode = !state.isEditMode
+                state.copy(
+                    isEditMode = nextEditMode,
+                    snackbarMessage = if (nextEditMode && state.snackbarMessage == null) {
+                        "파란 점선으로 표시된 줄을 탭해 수정하세요."
+                    } else {
+                        state.snackbarMessage
+                    }
+                )
             }
         }
     }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
@@ -41,13 +43,13 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -56,6 +58,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -70,6 +73,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
@@ -85,6 +89,7 @@ import com.simplepdf.editor.data.storage.SafFileHelper
 fun ViewerScreen(
     pdfUri: Uri,
     viewModel: ViewerViewModel,
+    autoEnableEditMode: Boolean = false,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -92,7 +97,7 @@ fun ViewerScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
 
-    var showSaveMenu by remember { mutableStateOf(false) }
+    var showSaveSheet by remember { mutableStateOf(false) }
     var showPageJumpDialog by remember { mutableStateOf(false) }
     var showUnsavedExitDialog by remember { mutableStateOf(false) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
@@ -119,7 +124,7 @@ fun ViewerScreen(
     }
 
     LaunchedEffect(pdfUri) {
-        viewModel.openDocument(pdfUri)
+        viewModel.openDocument(pdfUri, autoEnableEditMode = autoEnableEditMode)
     }
 
     LaunchedEffect(state.snackbarMessage) {
@@ -146,6 +151,37 @@ fun ViewerScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            if (state.documentInfo != null &&
+                !state.isLoading &&
+                state.errorMessage == null &&
+                state.hasSelectableText != false
+            ) {
+                when {
+                    !state.isEditMode -> {
+                        ExtendedFloatingActionButton(
+                            onClick = viewModel::toggleEditMode,
+                            icon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                            text = { Text("텍스트 편집") }
+                        )
+                    }
+                    state.hasUnsavedChanges -> {
+                        ExtendedFloatingActionButton(
+                            onClick = { showSaveSheet = true },
+                            icon = { Icon(Icons.Outlined.Save, contentDescription = null) },
+                            text = { Text("저장하기 (${state.patches.size}건)") }
+                        )
+                    }
+                    else -> {
+                        ExtendedFloatingActionButton(
+                            onClick = viewModel::toggleEditMode,
+                            icon = { Icon(Icons.Outlined.Check, contentDescription = null) },
+                            text = { Text("편집 종료") }
+                        )
+                    }
+                }
+            }
+        },
         topBar = {
             Column {
                 TopAppBar(
@@ -184,56 +220,8 @@ fun ViewerScreen(
                             IconButton(onClick = viewModel::toggleSearch) {
                                 Icon(Icons.Outlined.Search, contentDescription = "검색")
                             }
-                            IconButton(onClick = viewModel::toggleEditMode) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Edit,
-                                    contentDescription = "편집 모드",
-                                    tint = if (state.isEditMode) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    }
-                                )
-                            }
-                            Box {
-                                IconButton(onClick = { showSaveMenu = true }) {
-                                    Icon(Icons.Outlined.Save, contentDescription = "저장 및 공유")
-                                }
-                                DropdownMenu(
-                                    expanded = showSaveMenu,
-                                    onDismissRequest = { showSaveMenu = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("사본으로 저장 (기본)") },
-                                        leadingIcon = { Icon(Icons.Outlined.Save, contentDescription = null) },
-                                        onClick = {
-                                            showSaveMenu = false
-                                            val name = state.documentInfo?.displayName ?: "문서.pdf"
-                                            saveCopyLauncher.launch(SafFileHelper.suggestCopyFileName(name))
-                                        }
-                                    )
-                                    val canOverwrite = state.documentInfo?.canOverwriteOriginal == true
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (canOverwrite) "원본 파일 덮어쓰기" else "원본 덮어쓰기 (읽기 전용)"
-                                            )
-                                        },
-                                        enabled = canOverwrite && state.hasUnsavedChanges,
-                                        onClick = {
-                                            showSaveMenu = false
-                                            viewModel.overwriteOriginal()
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("공유하기") },
-                                        leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
-                                        onClick = {
-                                            showSaveMenu = false
-                                            viewModel.shareCurrentPdf()
-                                        }
-                                    )
-                                }
+                            IconButton(onClick = { showSaveSheet = true }) {
+                                Icon(Icons.Outlined.Save, contentDescription = "저장 및 공유")
                             }
                         }
                     }
@@ -385,7 +373,7 @@ fun ViewerScreen(
                                     translationX = panOffset.x
                                     translationY = panOffset.y
                                 },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 88.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(
@@ -414,11 +402,11 @@ fun ViewerScreen(
                             }
                         }
 
-                        // Bottom page indicator & zoom reset pill
+                        // Bottom page indicator & zoom reset pill (aligned start to avoid FAB overlap)
                         Row(
                             modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = 16.dp),
+                                .align(Alignment.BottomStart)
+                                .padding(start = 16.dp, bottom = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -519,6 +507,118 @@ fun ViewerScreen(
                 }
             }
         )
+    }
+
+    // One-handed Save & Share bottom sheet
+    if (showSaveSheet && state.documentInfo != null) {
+        val docInfo = state.documentInfo!!
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showSaveSheet = false },
+            sheetState = sheetState
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = if (state.hasUnsavedChanges) {
+                        "저장 및 공유 (${state.patches.size}건 수정됨)"
+                    } else {
+                        "저장 및 공유"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                SaveActionRow(
+                    icon = Icons.Outlined.Save,
+                    title = "사본으로 저장 (추천)",
+                    subtitle = "원본을 그대로 두고 새 PDF 파일로 저장합니다.",
+                    enabled = true,
+                    onClick = {
+                        showSaveSheet = false
+                        saveCopyLauncher.launch(SafFileHelper.suggestCopyFileName(docInfo.displayName))
+                    }
+                )
+                SaveActionRow(
+                    icon = Icons.Outlined.Edit,
+                    title = if (docInfo.canOverwriteOriginal) "원본 파일 덮어쓰기" else "원본 덮어쓰기 (읽기 전용)",
+                    subtitle = if (docInfo.canOverwriteOriginal) {
+                        if (state.hasUnsavedChanges) "열려 있는 원본 PDF 파일에 변경 내용을 직접 반영합니다." else "저장할 수정 내용이 없습니다."
+                    } else {
+                        "이 파일은 읽기 전용으로 열려 있어 사본으로 저장해 주세요."
+                    },
+                    enabled = docInfo.canOverwriteOriginal && state.hasUnsavedChanges,
+                    onClick = {
+                        showSaveSheet = false
+                        viewModel.overwriteOriginal()
+                    }
+                )
+                SaveActionRow(
+                    icon = Icons.Outlined.Share,
+                    title = "다른 앱으로 공유하기",
+                    subtitle = "카카오톡, 메일, 클라우드 등으로 현재 PDF를 바로 보냅니다.",
+                    enabled = true,
+                    onClick = {
+                        showSaveSheet = false
+                        viewModel.shareCurrentPdf()
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SaveActionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (enabled) {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 0.9f else 0.5f)
+                )
+            }
+        }
     }
 }
 

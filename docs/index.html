@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>간편 PDF 편집기 — 안드로이드 APK 간편 다운로드 및 설치 안내</title>
+  <meta
+    name="description"
+    content="안드로이드 휴대폰에서 PDF 본문 텍스트를 한 줄 단위로 직접 수정·삭제하고 저장하는 무료 오프라인 PDF 편집기 APK 다운로드 및 설치 가이드입니다."
+  />
+  <meta name="theme-color" content="#1A56DB" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="간편 PDF 편집기 — 안드로이드 APK 다운로드" />
+  <meta
+    property="og:description"
+    content="무료·오프라인 PDF 본문 텍스트 직접 수정 앱. 버튼 한 번으로 최신 APK를 받고 바로 설치해 보세요."
+  />
+  <meta property="og:url" content="https://okhjson-blip.github.io/pdf_editor_app/" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%231A56DB'/%3E%3Cpath d='M34 26h26l14 14v42c0 2.2-1.8 4-4 4H34c-2.2 0-4-1.8-4-4V30c0-2.2 1.8-4 4-4z' fill='%23FFFFFF'/%3E%3Cpath d='M60 26v14h14z' fill='%2393C5FD'/%3E%3Cpath d='M38 48h28v4H38zM38 57h24v4H38zM38 66h16v4H38z' fill='%231A56DB'/%3E%3Cpath d='M58 72l12-12 5 5-12 12-6 1z' fill='%23F59E0B'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" id="brand-home-link">
+        <svg class="brand-icon" viewBox="0 0 108 108" aria-hidden="true">
+          <rect width="108" height="108" rx="22" fill="#1A56DB" />
+          <path d="M34 26h26l14 14v42c0 2.2-1.8 4-4 4H34c-2.2 0-4-1.8-4-4V30c0-2.2 1.8-4 4-4z" fill="#FFFFFF" />
+          <path d="M60 26v14h14z" fill="#93C5FD" />
+          <path d="M38 48h28v4H38zM38 57h24v4H38zM38 66h16v4H38z" fill="#1A56DB" />
+          <path d="M58 72l12-12 5 5-12 12-6 1z" fill="#F59E0B" />
+        </svg>
+        <span>간편 PDF 편집기</span>
+      </a>
+      <a
+        href="https://github.com/okhjson-blip/pdf_editor_app"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="header-link"
+        id="header-github-link"
+      >
+        GitHub 저장소
+      </a>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-card">
+        <div class="hero-content">
+          <h1 id="hero-heading" class="hero-title">
+            안드로이드에서 PDF 본문을<br />바로 고치는 간편한 방법
+          </h1>
+          <p class="hero-lead">
+            복잡한 회원가입이나 광고 없이, 휴대폰 안에서 PDF 문장을 한 줄씩 직접 수정·삭제하고 저장하세요. 모든 문서는 기기 내부에서만 오프라인으로 처리됩니다.
+          </p>
+
+          <div id="device-notice" class="device-notice" role="status" aria-live="polite">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <span id="device-notice-text">안드로이드 기기(Android 8.0 이상)에서 APK를 다운로드해 바로 설치할 수 있습니다.</span>
+          </div>
+
+          <div class="cta-group">
+            <a
+              id="download-apk-btn"
+              class="btn btn-primary"
+              href="https://github.com/okhjson-blip/pdf_editor_app/releases/latest/download/SimplePdfEditor-latest.apk"
+              rel="noopener"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span id="download-btn-label">APK 바로 다운로드 (v1.0.1)</span>
+            </a>
+
+            <button type="button" id="copy-link-btn" class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span>다운로드 링크 복사</span>
+            </button>
+          </div>
+
+          <div class="release-meta">
+            <span class="meta-item" id="meta-version">최신 v1.0.1</span>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <span class="meta-item" id="meta-size">약 10.0 MB</span>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <span class="meta-item">Android 8.0 이상</span>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <span class="meta-item" id="meta-date">무료 · 오프라인</span>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <a
+              id="release-notes-link"
+              href="https://github.com/okhjson-blip/pdf_editor_app/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              릴리스 노트
+            </a>
+          </div>
+        </div>
+
+        <aside class="qr-panel" aria-label="휴대폰 QR 코드">
+          <div class="qr-frame">
+            <img
+              src="./qr.svg"
+              alt="간편 PDF 편집기 다운로드 페이지 QR 코드"
+              width="184"
+              height="184"
+            />
+          </div>
+          <p class="qr-caption">휴대폰 카메라로 스캔</p>
+          <p class="qr-sub">모바일에서 바로 APK 다운로드 페이지가 열립니다</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="install-guide" class="section" aria-labelledby="install-heading">
+      <div class="section-header">
+        <h2 id="install-heading" class="section-title">처음 설치하는 3단계 안내</h2>
+        <p class="section-subtitle">Google Play 외부에서 직접 APK를 설치할 때 나오는 기본 안내만 허용하면 1분 안에 끝납니다.</p>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <div class="step-head">
+            <span class="step-number">1</span>
+            <h3 class="step-title">APK 파일 내려받기</h3>
+          </div>
+          <p class="step-desc">
+            위 <strong>APK 바로 다운로드</strong> 버튼을 누르고 파일 저장이 끝날 때까지 잠시 기다립니다.
+          </p>
+          <div class="step-tip">
+            Chrome에서 <strong>“유해한 파일일 수 있음”</strong> 안내가 떠도 스토어 외부 APK에 표시되는 기본 경고입니다. <strong>무시하고 다운로드</strong>를 누르세요.
+          </div>
+        </article>
+
+        <article class="step-card">
+          <div class="step-head">
+            <span class="step-number">2</span>
+            <h3 class="step-title">알 수 없는 앱 설치 허용</h3>
+          </div>
+          <p class="step-desc">
+            다운로드가 완료되면 알림 또는 <strong>내 파일 → 다운로드</strong>에서 <code>SimplePdfEditor</code> APK를 탭합니다.
+          </p>
+          <div class="step-tip">
+            보안 팝업이 뜨면 <strong>설정 → 이 출처 허용</strong>을 한 번 켜고 뒤로 돌아와 <strong>설치</strong>를 누릅니다. (갤럭시·안드로이드 공통)
+          </div>
+        </article>
+
+        <article class="step-card">
+          <div class="step-head">
+            <span class="step-number">3</span>
+            <h3 class="step-title">체험 문서로 바로 편집</h3>
+          </div>
+          <p class="step-desc">
+            <strong>간편 PDF 편집기</strong>를 실행한 뒤 <strong>샘플 PDF로 바로 체험하기</strong>를 눌러 한글 문장 수정을 바로 경험해 보세요.
+          </p>
+          <div class="step-tip">
+            실제 문서는 <strong>기기에서 PDF 선택</strong>뿐 아니라 카카오톡·메일·내 파일의 <strong>공유하기</strong>로도 바로 열 수 있습니다.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="features-heading">
+      <div class="section-header">
+        <h2 id="features-heading" class="section-title">주요 특징</h2>
+        <p class="section-subtitle">모바일 화면과 한 손 조작에 맞춰 꼭 필요한 편집 기능만 담았습니다.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="feature-title">한 줄 단위 직접 수정·삭제</h3>
+            <p class="feature-desc">하단 ‘텍스트 편집’을 켜고 파란 점선 문장을 탭하면 내용, 글자 크기, 색상을 바로 고치거나 줄을 삭제합니다.</p>
+          </div>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 7 4 4 20 4 20 7" />
+              <line x1="9" y1="20" x2="15" y2="20" />
+              <line x1="12" y1="4" x2="12" y2="20" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="feature-title">한글 깨짐·유령 텍스트 방지</h3>
+            <p class="feature-desc">원본 텍스트 연산자를 제거하고 나눔고딕 서브셋 폰트로 저장해 복사·검색이 깔끔하고 용량이 커지지 않습니다.</p>
+          </div>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon green" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <polyline points="9 12 11 14 15 10" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="feature-title">인터넷 권한 없는 오프라인 보안</h3>
+            <p class="feature-desc">앱에 네트워크 권한 자체가 없습니다. 계약서·민감 문서도 외부 서버로 전송되지 않고 기기에서만 처리됩니다.</p>
+          </div>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="feature-title">비밀번호 PDF·공유 연동</h3>
+            <p class="feature-desc">암호 보호 PDF 잠금 해제, 본문 검색, 실행 취소/다시 실행, 사본 저장 및 외부 앱 공유를 모두 지원합니다.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="faq-heading">
+      <div class="section-header">
+        <h2 id="faq-heading" class="section-title">자주 묻는 질문 및 보안 검증</h2>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>
+            <span>Google Play 프로텍트 확인 창이 뜨면 어떻게 하나요?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </summary>
+          <div class="faq-body">
+            <p>Play 스토어에 등록되지 않은 개인·오픈소스 APK를 설치할 때 처음 한 번 <strong>세부정보 더보기 → 무시하고 설치</strong> 안내가 표시될 수 있습니다.</p>
+            <p>이 APK는 공개 소스 코드로부터 GitHub Actions에서 자동 빌드되고 <code>apksigner</code> v2 서명 검증을 통과했으며, 네트워크 권한(<code>INTERNET</code>)을 사용하지 않습니다.</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>새 버전으로 업데이트할 때는 기존 앱을 지워야 하나요?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </summary>
+          <div class="faq-body">
+            <p>아니요. 같은 릴리스 서명 키로 배포되므로 기존 앱을 삭제하지 않고 이 페이지에서 최신 APK를 받아 그대로 덮어쓰기 설치하면 최근 파일 목록이 유지됩니다.</p>
+            <p>앱 상단 정보(<strong>i</strong>) 아이콘의 <strong>최신 버전 확인</strong> 버튼으로 언제든 이 페이지를 다시 열 수 있습니다.</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>카카오톡·메일·내 파일에서 PDF를 바로 열 수 있나요?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </summary>
+          <div class="faq-body">
+            <p>네. PDF 파일을 눌렀을 때 <strong>다른 앱으로 열기 → 간편 PDF 편집기</strong>를 선택하거나, <strong>공유하기 → 간편 PDF 편집기</strong>를 고르면 즉시 열립니다.</p>
+            <p>단, 스캔된 이미지 기반 PDF(글자 레이어가 없는 문서)는 보기 전용으로 열립니다.</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>파일 무결성·서명 검증 정보 (SHA-256)</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </summary>
+          <div class="faq-body">
+            <p>다운로드한 APK가 공식 빌드와 동일한지 아래 체크섬 및 서명 인증서 지문으로 확인할 수 있습니다.</p>
+            <div class="hash-box">
+              <span class="hash-label">최신 APK SHA-256</span>
+              <span id="apk-sha256">릴리스 페이지의 .sha256 파일에서 확인할 수 있습니다.</span>
+            </div>
+            <div class="hash-box">
+              <span class="hash-label">서명 인증서 SHA-256 지문 (공개값)</span>
+              <span>89:32:00:49:6D:D8:5B:1F:56:2F:94:DA:29:AF:1D:B0:DB:BC:EE:59:4C:A3:C8:FA:9D:34:00:D3:CD:12:6E:27</span>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>오픈소스 기반 무료 앱 · <code>pdfbox-android</code> (Apache 2.0) · <code>NanumGothic</code> (SIL OFL 1.1)</div>
+      <div class="footer-links">
+        <a href="https://github.com/okhjson-blip/pdf_editor_app/releases/latest" target="_blank" rel="noopener noreferrer">모든 릴리스</a>
+        <a href="https://github.com/okhjson-blip/pdf_editor_app" target="_blank" rel="noopener noreferrer">소스 코드</a>
+        <a href="https://github.com/okhjson-blip/pdf_editor_app/issues" target="_blank" rel="noopener noreferrer">문의·오류 제보</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

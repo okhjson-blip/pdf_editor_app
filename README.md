@@ -6,18 +6,22 @@
 
 ## 다운로드 및 설치 (안드로이드 휴대폰)
 
-1. [**최신 릴리스 페이지 열기**](https://github.com/okhjson-blip/pdf_editor_app/releases/latest)
-2. Assets 목록에서 `SimplePdfEditor-v*.apk` 파일을 다운로드합니다. (선택 사항: `.apk.sha256` 파일로 무결성 검증)
-3. 휴대폰에서 다운로드한 APK를 탭하고, 안내가 나오면 해당 출처의 **알 수 없는 앱 설치 허용**을 켭니다.
-4. 설치 완료 후 **간편 PDF 편집기** 앱을 실행합니다. (`Android 8.0 / API 26` 이상 지원, 모든 PDF 처리는 기기 내부에서 오프라인으로 수행)
+- **간편 다운로드 페이지 (QR 코드·설치 안내 포함)**: [**https://okhjson-blip.github.io/pdf_editor_app/**](https://okhjson-blip.github.io/pdf_editor_app/)
+- **최신 APK 바로 받기 (고정 링크)**: [**SimplePdfEditor-latest.apk 다운로드**](https://github.com/okhjson-blip/pdf_editor_app/releases/latest/download/SimplePdfEditor-latest.apk)
+- **버전별 릴리스 목록**: [GitHub Releases](https://github.com/okhjson-blip/pdf_editor_app/releases/latest)
+
+1. 휴대폰에서 위 **APK 바로 받기** 링크 또는 **간편 다운로드 페이지**의 버튼을 누릅니다. (Chrome *"유해한 파일일 수 있음"* 안내는 스토어 외부 APK 공통 경고이므로 **무시하고 다운로드** 선택)
+2. 다운로드한 APK를 열고 안내가 나오면 해당 출처의 **알 수 없는 앱 설치 허용**(`설정 → 이 출처 허용`)을 켭니다.
+3. 설치 완료 후 **간편 PDF 편집기** 앱을 실행하고 **샘플 PDF로 바로 체험하기**로 한글 편집을 바로 테스트해 보세요. (`Android 8.0 / API 26` 이상 지원, 인터넷 권한 없는 완전 오프라인 앱)
 
 ---
 
 ## 주요 기능
 
 - **파일 열기 및 최근 목록**
+  - 홈 화면 **샘플 PDF로 바로 체험하기** 내장 (앱 설치 직후 파일 없이 바로 한글 편집 체험)
   - Android 파일 선택기(SAF, `ACTION_OPEN_DOCUMENT`)로 로컬 PDF 열기
-  - 외부 앱(카카오톡, 메일, 내 파일 등)에서 PDF 연결 프로그램(`ACTION_VIEW`, `application/pdf`)으로 바로 열기
+  - 외부 앱(카카오톡, 메일, 내 파일 등)에서 PDF 연결(`ACTION_VIEW`) 및 **공유하기(`ACTION_SEND`)**로 바로 열기
   - 최근 연 파일 목록 자동 저장 및 관리 (최대 20건, Jetpack DataStore)
 - **특수 PDF 대응**
   - 비밀번호 보호 PDF 감지 및 잠금 해제 다이얼로그 지원

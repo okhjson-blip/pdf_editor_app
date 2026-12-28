@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -127,9 +127,11 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK_SRC"
           unzip -l "$APK_SRC" | grep -q "assets/fonts/NanumGothic-Regular.ttf"
           cp "$APK_SRC" "$APK_OUT"
+          cp "$APK_SRC" "SimplePdfEditor-latest.apk"
           sha256sum "$APK_OUT" > "${APK_OUT}.sha256"
+          sha256sum "SimplePdfEditor-latest.apk" > "SimplePdfEditor-latest.apk.sha256"
           cat "${APK_OUT}.sha256"
-          ls -lh "$APK_OUT"
+          ls -lh "$APK_OUT" "SimplePdfEditor-latest.apk"
 
       - name: Remove temporary keystore
         if: always()
@@ -142,6 +144,8 @@ jobs:
           path: |
             SimplePdfEditor-v${{ steps.version.outputs.version_name }}.apk
             SimplePdfEditor-v${{ steps.version.outputs.version_name }}.apk.sha256
+            SimplePdfEditor-latest.apk
+            SimplePdfEditor-latest.apk.sha256
             app/build/outputs/mapping/release/mapping.txt
           retention-days: 30
           if-no-files-found: warn
@@ -158,15 +162,20 @@ jobs:
           set -euo pipefail
           APK_OUT="SimplePdfEditor-v${VERSION_NAME}.apk"
           SHA_OUT="${APK_OUT}.sha256"
+          LATEST_APK="SimplePdfEditor-latest.apk"
+          LATEST_SHA="SimplePdfEditor-latest.apk.sha256"
           CHECKSUM="$(cut -d' ' -f1 "$SHA_OUT")"
 
           cat > "${RUNNER_TEMP}/release-notes.md" <<EOF
           ## 간편 PDF 편집기 v${VERSION_NAME} (build ${VERSION_CODE})
 
+          - **간편 다운로드 페이지 (QR·설치 안내)**: https://okhjson-blip.github.io/pdf_editor_app/
+          - **최신 APK 바로 받기 (고정 링크)**: https://github.com/okhjson-blip/pdf_editor_app/releases/latest/download/SimplePdfEditor-latest.apk
+
           ### 휴대폰 설치 방법
-          1. 아래 Assets에서 \`${APK_OUT}\` 파일을 다운로드합니다.
-          2. 다운로드한 APK 파일을 열고, 안내가 나오면 **알 수 없는 앱 설치 허용**을 켭니다.
-          3. 설치 완료 후 **간편 PDF 편집기** 앱을 실행합니다. (Android 8.0 / API 26 이상)
+          1. 위 **APK 바로 받기** 링크 또는 아래 Assets의 \`${APK_OUT}\` 파일을 다운로드합니다.
+          2. 다운로드한 APK 파일을 열고, 안내가 나오면 **알 수 없는 앱 설치 허용**(\`설정 → 이 출처 허용\`)을 켭니다.
+          3. 설치 완료 후 **간편 PDF 편집기** 앱을 실행하고 **샘플 PDF로 바로 체험하기**로 한글 편집을 바로 확인하세요. (Android 8.0 / API 26 이상)
 
           ### 파일 정보
           - 패키지 ID: \`com.simplepdf.editor\`
@@ -174,15 +183,15 @@ jobs:
           - SHA-256: \`${CHECKSUM}\`
 
           ### 보안 안내
-          - 모든 PDF 열기·편집·저장은 기기 내부에서만 처리되며 외부 서버로 전송되지 않습니다.
+          - 모든 PDF 열기·편집·저장은 기기 내부에서만 처리되며 외부 서버로 전송되지 않습니다(\`INTERNET\` 권한 없음).
           - GitHub Actions에서 서명·검증(\`apksigner\` v2)된 R8 최적화 릴리스 APK입니다.
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK_OUT" "$SHA_OUT" --clobber
+            gh release upload "$TAG" "$APK_OUT" "$SHA_OUT" "$LATEST_APK" "$LATEST_SHA" --clobber
             gh release edit "$TAG" --title "간편 PDF 편집기 ${TAG}" --notes-file "${RUNNER_TEMP}/release-notes.md"
           else
-            gh release create "$TAG" "$APK_OUT" "$SHA_OUT" \
+            gh release create "$TAG" "$APK_OUT" "$SHA_OUT" "$LATEST_APK" "$LATEST_SHA" \
               --title "간편 PDF 편집기 ${TAG}" \
               --notes-file "${RUNNER_TEMP}/release-notes.md" \
               --generate-notes

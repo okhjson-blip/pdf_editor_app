@@ -50,7 +50,11 @@ object SafFileHelper {
     }
 
     fun hasPersistableReadPermission(context: Context, uri: Uri): Boolean {
-        if (uri.scheme == "file") return true
+        if (uri.scheme == "file") {
+            val path = uri.path ?: return false
+            val cachePath = context.cacheDir.absolutePath
+            return !path.startsWith(cachePath)
+        }
         return runCatching {
             context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
         }.getOrDefault(false)

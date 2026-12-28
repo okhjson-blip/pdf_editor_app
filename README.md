@@ -94,6 +94,7 @@
 
 - **JDK 17** 이상 (`compileOptions` / `jvmTarget = 17`)
 - **Android SDK** (`compileSdk 35`, Build-Tools 35)
+- Gradle 힙은 `gradle.properties`의 `org.gradle.jvmargs`로 지정됩니다. D8 dex 병합이 메모리 부족으로 실패하면 해당 값을 올립니다.
 - `local.properties`에 로컬 Android SDK 경로 지정 (Git 제외 대상):
   ```properties
   sdk.dir=C\:\\path\\to\\Android\\Sdk
@@ -119,17 +120,42 @@ PDF 텍스트 저장 기능(`PdfTextWriter`)은 `app/src/main/assets/fonts/Nanum
 # 디버그 APK 빌드
 ./gradlew assembleDebug
 
+# 릴리스 APK 빌드 (아래 서명 설정이 있으면 서명된 APK 생성)
+./gradlew assembleRelease
+
 # Lint 정적 검사
 ./gradlew lintDebug
 ```
 
 Windows PowerShell / CMD 환경에서는 `./gradlew` 대신 `.\gradlew.bat`을 사용합니다.
 
-- 생성된 APK 경로: `app/build/outputs/apk/debug/app-debug.apk`
+- 디버그 APK 경로: `app/build/outputs/apk/debug/app-debug.apk`
+- 릴리스 APK 경로: `app/build/outputs/apk/release/app-release.apk`
 - 연결된 안드로이드 기기 설치:
   ```bash
-  adb install -r app/build/outputs/apk/debug/app-debug.apk
+  adb install -r app/build/outputs/apk/release/app-release.apk
   ```
+
+### 릴리스 서명 (사이드로드)
+
+서명 키와 비밀번호는 Git에 넣지 않습니다. 로컬 `keystore.properties` 또는 환경 변수로만 제공합니다.
+
+1. 키스토어를 저장소 밖 경로에 만듭니다.
+   ```bash
+   keytool -genkeypair -v -keystore "$HOME/.android-signing/pdf-editor-release.jks" \
+     -alias pdfeditor -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. 저장소 루트에 `keystore.properties`를 두고 실제 값으로 채웁니다. 이 파일은 Git 제외 대상입니다.
+   ```properties
+   storeFile=/absolute/path/to/pdf-editor-release.jks
+   storePassword=...
+   keyAlias=pdfeditor
+   keyPassword=...
+   ```
+   같은 값을 `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` 환경 변수로도 줄 수 있습니다.
+3. `./gradlew assembleRelease`를 실행합니다. 서명 설정이 없으면 서명되지 않은 APK가 나오며, 그 파일은 휴대폰에 설치할 수 없습니다.
+
+휴대폰에 파일을 옮겨 설치할 때는 설정에서 해당 출처의 알 수 없는 앱 설치를 허용한 뒤 APK를 열고, 앱 이름 **간편 PDF 편집기**로 실행합니다.
 
 ---
 
